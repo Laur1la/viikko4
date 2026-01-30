@@ -1,43 +1,68 @@
 package com.example.viikko1.viewmodel
 
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
-import com.example.viikko1.domain.MockData
-import com.example.viikko1.domain.Task
+import com.example.viikko1.model.MockData
+import com.example.viikko1.model.Task
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.update
 
 class TaskViewModel : ViewModel() {
 
-    // Single source of truth for tasks
-    var tasks by mutableStateOf(listOf<Task>())
-        private set
+    // Single source of truth
+    private val allTasks = MutableStateFlow(MockData.taskList)
 
-    init {
-        // Initialize with mock data
-        tasks = MockData.taskList
-    }
+    // UI state
+    private val _tasks = MutableStateFlow(MockData.taskList)
+    val tasks: StateFlow<List<Task>> = _tasks
 
     fun addTask(task: Task) {
-        tasks = tasks + task
+        allTasks.update { it + task }
+        _tasks.update { it + task }
     }
 
     fun toggleDone(id: Int) {
-        tasks = tasks.map { if (it.id == id) it.copy(done = !it.done) else it }
+        allTasks.update {
+            it.map { task ->
+                if (task.id == id) task.copy(done = !task.done) else task
+            }
+        }
+        _tasks.update {
+            it.map { task ->
+                if (task.id == id) task.copy(done = !task.done) else task
+            }
+        }
     }
 
     fun removeTask(id: Int) {
-        tasks = tasks.filterNot { it.id == id }
+        allTasks.update { it.filterNot { task -> task.id == id } }
+        _tasks.update { it.filterNot { task -> task.id == id } }
+    }
+
+    fun updateTask(updatedTask: Task) {
+        allTasks.update {
+            it.map { task ->
+                if (task.id == updatedTask.id) updatedTask else task
+            }
+        }
+        _tasks.update {
+            it.map { task ->
+                if (task.id == updatedTask.id) updatedTask else task
+            }
+        }
+    }
+
+    // 🔹 FILTERS
+
+    fun showAll() {
+        _tasks.value = allTasks.value
     }
 
     fun filterByDone(done: Boolean) {
-        tasks = tasks.filter { it.done == done }
+        _tasks.value = allTasks.value.filter { it.done == done }
     }
 
     fun sortByDueDate() {
-        tasks = tasks.sortedBy { it.dueDate }
-    }
-    fun resetTasks() {
-        tasks = MockData.taskList
+        _tasks.value = _tasks.value.sortedBy { it.dueDate }
     }
 }

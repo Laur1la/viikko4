@@ -1,4 +1,4 @@
-package com.example.viikko1.domain
+package com.example.viikko1.model
 
 import java.time.LocalDate
 
@@ -10,4 +10,3 @@ data class Task(
     val dueDate: LocalDate,
     val done: Boolean
 )
-
