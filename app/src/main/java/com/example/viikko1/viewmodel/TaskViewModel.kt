@@ -9,60 +9,59 @@ import kotlinx.coroutines.flow.update
 
 class TaskViewModel : ViewModel() {
 
-    // Single source of truth
     private val allTasks = MutableStateFlow(MockData.taskList)
-
-    // UI state
     private val _tasks = MutableStateFlow(MockData.taskList)
     val tasks: StateFlow<List<Task>> = _tasks
+    val selectedTask = MutableStateFlow<Task?>(null)
+    private var currentFilter: ((Task) -> Boolean)? = null
 
     fun addTask(task: Task) {
         allTasks.update { it + task }
-        _tasks.update { it + task }
+        refreshTasks()
     }
 
     fun toggleDone(id: Int) {
         allTasks.update {
-            it.map { task ->
-                if (task.id == id) task.copy(done = !task.done) else task
-            }
+            it.map { task -> if (task.id == id) task.copy(done = !task.done) else task }
         }
-        _tasks.update {
-            it.map { task ->
-                if (task.id == id) task.copy(done = !task.done) else task
-            }
-        }
+        refreshTasks()
     }
 
     fun removeTask(id: Int) {
         allTasks.update { it.filterNot { task -> task.id == id } }
-        _tasks.update { it.filterNot { task -> task.id == id } }
+        refreshTasks()
     }
 
     fun updateTask(updatedTask: Task) {
         allTasks.update {
-            it.map { task ->
-                if (task.id == updatedTask.id) updatedTask else task
-            }
+            it.map { task -> if (task.id == updatedTask.id) updatedTask else task }
         }
-        _tasks.update {
-            it.map { task ->
-                if (task.id == updatedTask.id) updatedTask else task
-            }
-        }
+        refreshTasks()
     }
 
-    // 🔹 FILTERS
-
     fun showAll() {
-        _tasks.value = allTasks.value
+        currentFilter = null
+        refreshTasks()
     }
 
     fun filterByDone(done: Boolean) {
-        _tasks.value = allTasks.value.filter { it.done == done }
+        currentFilter = { task -> task.done == done }
+        refreshTasks()
     }
 
     fun sortByDueDate() {
         _tasks.value = _tasks.value.sortedBy { it.dueDate }
+    }
+
+    fun openTask(id: Int) {
+        selectedTask.value = allTasks.value.find { it.id == id }
+    }
+
+    fun closeTaskDialog() {
+        selectedTask.value = null
+    }
+
+    private fun refreshTasks() {
+        _tasks.value = allTasks.value.filter { currentFilter?.invoke(it) ?: true }
     }
 }
